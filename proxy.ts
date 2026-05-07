@@ -25,8 +25,20 @@ export async function proxy(request: NextRequest) {
     }
   )
 
-  // Refreshes the Supabase session token on every request so it never expires
-  await supabase.auth.getUser()
+  // Refresh the session token on every request so it never expires silently
+  const { data: { user } } = await supabase.auth.getUser()
+
+  const { pathname } = request.nextUrl
+
+  // Unauthenticated users cannot access the dashboard
+  if (pathname.startsWith('/dashboard') && !user) {
+    return NextResponse.redirect(new URL('/login', request.url))
+  }
+
+  // Logged-in users don't need to see login or signup
+  if ((pathname === '/login' || pathname === '/signup') && user) {
+    return NextResponse.redirect(new URL('/dashboard', request.url))
+  }
 
   return supabaseResponse
 }
